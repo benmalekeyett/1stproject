@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ST01 - DASHBOARD SHIPPING</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        
+        body {
+            background: linear-gradient(135deg, 
+                rgba(13, 27, 62, 0.98) 0%, 
+                rgba(25, 42, 86, 0.95) 50%, 
+                rgba(13, 27, 62, 0.98) 100%);
+            color: #ffffff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        /* 📋 TABLE STYLE */
+        .table-container {
+            max-width: 1600px;
+            margin: 0 auto 120px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255, 170, 0, 0.3);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+        }
+        
+        .data-table thead {
+            background: rgba(255, 170, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .data-table th {
+            padding: 18px 15px;
+            text-align: left;
+            color: #ffaa00;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid rgba(255, 170, 0, 0.5);
+        }
+        
+        .data-table tbody tr {
+            background: rgba(255, 255, 255, 0.03);
+            transition: all 0.3s;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .data-table tbody tr:hover {
+            background: rgba(255, 170, 0, 0.1);
+            transform: scale(1.01);
+        }
+        
+        .data-table td {
+            padding: 16px 15px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 15px;
+        }
+        
+        /* LABELS */
+        .field-label {
+            color: rgba(255, 170, 0, 0.8);
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 8px;
+        }
+        
+        .field-value {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        
+        /* STATUS BADGE */
+        .status-allocato {
+            background: linear-gradient(45deg, #f39c12, #f1c40f);
+            color: #000;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 12px;
+            display: inline-block;
+        }
+        
+        /* HEADER */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        header h1 {
+            font-size: 36px;
+            color: #00ccff;
+            text-shadow: 0 0 30px rgba(0, 204, 255, 0.6);
+            margin-bottom: 10px;
+        }
+        
+        #lastUpdate {
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+        }
+        
+        /* 🔘 NAVIGATION TABS */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px auto;
+            max-width: 600px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 170, 0, 0.3);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 18px 30px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s;
+        }
+        
+        .tab-btn:hover {
+            border-color: rgba(255, 170, 0, 0.6);
+            background: rgba(255, 170, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(45deg, rgba(255, 170, 0, 0.3), rgba(255, 136, 0, 0.3));
+            border-color: #ffaa00;
+            color: #ffaa00;
+            box-shadow: 0 10px 30px rgba(255, 170, 0, 0.3);
+        }
+        
+        /* TOP BUTTONS */
+        .top-actions {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+        
+        .action-btn {
+            background: linear-gradient(45deg, rgba(255, 170, 0, 0.95), rgba(255, 136, 0, 0.95));
+            color: #000;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 170, 0, 0.5);
+            transition: all 0.4s;
+            backdrop-filter: blur(15px);
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-3px) scale(1.08);
+            box-shadow: 0 20px 50px rgba(255, 170, 0, 0.7);
+        }
+        
+        .action-btn.excel {
+            background: linear-gradient(45deg, rgba(33, 150, 83, 0.95), rgba(46, 204, 113, 0.95));
+        }
+        
+        .action-btn.excel:hover {
+            box-shadow: 0 20px 50px rgba(46, 204, 113, 0.7);
+        }
+        
+        /* STATS BAR */
+        .stats-bar {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(13, 27, 62, 0.95);
+            backdrop-filter: blur(25px);
+            border: 2px solid rgba(255, 170, 0, 0.5);
+            border-radius: 40px;
+            padding: 20px 45px;
+            color: #ffaa00;
+            font-size: 20px;
+            font-weight: 700;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+        
+        /* NOTIFICATION */
+        .notification {
+            position: fixed;
+            top: 120px;
+            right: 30px;
+            background: rgba(46, 204, 113, 0.95);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.5);
+            backdrop-filter: blur(15px);
+            animation: slideIn 0.5s ease, slideOut 0.5s ease 2.5s;
+            z-index: 2000;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(400px); opacity: 0; }
+        }
+        
+        /* HIDDEN */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* LOADING */
+        .loading {
+            text-align: center;
+            color: rgba(255,170,0,0.8);
+            font-size: 24px;
+            padding: 50px;
+            text-shadow: 0 0 20px rgba(255,170,0,0.5);
+        }
+        
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: rgba(255,255,255,0.5);
+            font-size: 20px;
+        }
+        
+        /* 📱 MOBILE */
+        @media (max-width: 1024px) {
+            .data-table {
+                font-size: 13px;
+            }
+            .data-table th, .data-table td {
+                padding: 12px 8px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+            }
+            .stats-bar {
+                position: relative;
+                bottom: auto;
+                left: auto;
+                transform: none;
+                margin: 25px auto;
+                max-width: 90%;
+                font-size: 16px;
+            }
+            .top-actions {
+                position: relative;
+                top: auto;
+                right: auto;
+                justify-content: center;
+                margin: 20px auto;
+                flex-wrap: wrap;
+            }
+            .table-container {
+                overflow-x: auto;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>📦 ST01 - Shipping Management</h1>
+            <div id="lastUpdate">Chargement...</div>
+        </header>
+        
+        <div class="top-actions">
+            <button id="refreshBtn" class="action-btn">🔄 Actualisé</button>
+            <button id="excelBtn" class="action-btn excel">📊 Export Excel</button>
+        </div>
+        
+        <!-- NAVIGATION TABS -->
+        <div class="nav-tabs">
+            <button class="tab-btn active" data-view="dw01">
+                📦 DW01 - Finished Pallet
+            </button>
+            <button class="tab-btn" data-view="shipping">
+                🚚 SHIPPING
+            </button>
+        </div>
+        
+        <!-- DW01 VIEW -->
+        <div id="dw01View" class="table-container">
+            <h2 style="color: #ffaa00; margin-bottom: 20px;">📦 Palettes en DW01 (Fermé)</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Item Code</th>
+                        <th>UDC</th>
+                        <th>Status</th>
+                        <th>WhsCode</th>
+                        <th>Quantity</th>
+                        <th>Boxes</th>
+                        <th>Close Date</th>
+                    </tr>
+                </thead>
+                <tbody id="dw01TableBody">
+                    <tr><td colspan="7" class="loading">🔄 Chargement...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- SHIPPING VIEW -->
+        <div id="shippingView" class="table-container hidden">
+            <h2 style="color: #2ecc71; margin-bottom: 20px;">🚚 SHIPPING</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Item Code</th>
+                        <th>UDC</th>
+                        <th>Status</th>
+                        <th>Quantity</th>
+                        <th>Boxes</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="shippingTableBody">
+                    <tr><td colspan="6" class="loading">🔄 Chargement...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="stats" class="stats-bar">
+            <span id="totalCount">0</span> Palettes | 
+            <span id="totalItems">0</span> cartes
+        </div>
+    </div>
+
+    <script>
+        let currentView = 'dw01';
+        let dw01Data = [];
+        let shippingData = [];
+        let refreshInterval;
+
+        // 🎯 SIMULATION DW01 DATA
+        async function getDW01Data() {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            return [
+                {
+                    itemCode: 'BRD04142T',
+                    udc: '$400010206',
+                    status: 'ALLOCATO',
+                    whsCode: 'DW01',
+                    quantity: 60,
+                    boxes: 1,
+                    boxUdcs: ['$HU300220523'],
+                    closeDate: '30/12/2025 17:20'
+                },
+                {
+                    itemCode: 'BRD04148T',
+                    udc: '$400010207',
+                    status: 'ALLOCATO',
+                    whsCode: 'DW01',
+                    quantity: 120,
+                    boxes: 2,
+                    boxUdcs: ['$HU300220524', '$HU300220525'],
+                    closeDate: '30/12/2025 17:45'
+                },
+                {
+                    itemCode: 'BRD04150T',
+                    udc: '$400010207',
+                    status: 'ALLOCATO',
+                    whsCode: 'DW01',
+                    quantity: 80,
+                    boxes: 1,
+                    boxUdcs: ['$HU300220526'],
+                    closeDate: '30/12/2025 17:46'
+                },
+                {
+                    itemCode: 'BRD04146T',
+                    udc: '$400010210',
+                    status: 'ALLOCATO',
+                    whsCode: 'DW01',
+                    quantity: 60,
+                    boxes: 1,
+                    boxUdcs: ['$HU300220521'],
+                    closeDate: '30/12/2025 17:20'
+                },
+                {
+                    itemCode: 'BRD04155T',
+                    udc: '$400010208',
+                    status: 'ALLOCATO',
+                    whsCode: 'DW01',
+                    quantity: 90,
+                    boxes: 1,
+                    boxUdcs: ['$HU300220527'],
+                    closeDate: '30/12/2025 18:10'
+                }
+            ];
+        }
+
+        // 🚚 SIMULATION SHIPPING DATA
+        async function getShippingData() {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            return [
+                {
+                    itemCode: 'BRD04139T',
+                    udc: '$400010201',
+                    status: 'ALLOCATO',
+                    quantity: 150,
+                    boxes: 3,
+                    boxUdcs: ['$HU300220501', '$HU300220502', '$HU300220503'],
+                    date: '29/12/2025 14:30'
+                },
+                {
+                    itemCode: 'BRD04140T',
+                    udc: '$400010202',
+                    status: 'ALLOCATO',
+                    quantity: 200,
+                    boxes: 4,
+                    boxUdcs: ['$HU300220504', '$HU300220505', '$HU300220506', '$HU300220507'],
+                    date: '29/12/2025 16:00'
+                },
+                {
+                    itemCode: 'BRD04141T',
+                    udc: '$400010203',
+                    status: 'ALLOCATO',
+                    quantity: 100,
+                    boxes: 2,
+                    boxUdcs: ['$HU300220508', '$HU300220509'],
+                    date: '28/12/2025 10:00'
+                },
+                {
+                    itemCode: 'BRD04143T',
+                    udc: '$400010204',
+                    status: 'ALLOCATO',
+                    quantity: 75,
+                    boxes: 1,
+                    boxUdcs: ['$HU300220510'],
+                    date: '30/12/2025 08:00'
+                }
+            ];
+        }
+
+        // 🔄 RENDER DW01 TABLE
+        function renderDW01Table() {
+            const tbody = document.getElementById('dw01TableBody');
+            
+            if (dw01Data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Aucune palette en DW01</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = dw01Data.map(item => `
+                <tr>
+                    <td><span class="field-label">Item:</span> <span class="field-value">${item.itemCode}</span></td>
+                    <td><span class="field-label">UDC:</span> <span class="field-value">${item.udc}</span></td>
+                    <td><span class="status-allocato">${item.status}</span></td>
+                    <td><span class="field-label">WHS:</span> <span class="field-value">${item.whsCode}</span></td>
+                    <td><span class="field-value">${item.quantity} cartes</span></td>
+                    <td><span class="field-value">${item.boxes} box${item.boxes > 1 ? 'es' : ''}</span><br>
+                        <small style="color: rgba(255,255,255,0.5);">${item.boxUdcs.join(', ')}</small>
+                    </td>
+                    <td><span class="field-value">${item.closeDate}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // 🚚 RENDER SHIPPING TABLE
+        function renderShippingTable() {
+            const tbody = document.getElementById('shippingTableBody');
+            
+            if (shippingData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Aucune palette en shipping</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = shippingData.map(item => `
+                <tr>
+                    <td><span class="field-label">Item:</span> <span class="field-value">${item.itemCode}</span></td>
+                    <td><span class="field-label">UDC:</span> <span class="field-value">${item.udc}</span></td>
+                    <td><span class="status-allocato">${item.status}</span></td>
+                    <td><span class="field-value">${item.quantity} cartes</span></td>
+                    <td><span class="field-value">${item.boxes} box${item.boxes > 1 ? 'es' : ''}</span><br>
+                        <small style="color: rgba(255,255,255,0.5);">${item.boxUdcs.join(', ')}</small>
+                    </td>
+                    <td><span class="field-value">${item.date}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // 📊 UPDATE STATS
+        function updateStats() {
+            const data = currentView === 'dw01' ? dw01Data : shippingData;
+            const count = data.length;
+            const totalQty = data.reduce((sum, item) => sum + item.quantity, 0);
+            
+            document.getElementById('totalCount').textContent = count;
+            document.getElementById('totalItems').textContent = totalQty;
+            document.getElementById('lastUpdate').textContent = 
+                `Dernière MAJ: ${new Date().toLocaleTimeString('fr-FR')}`;
+        }
+
+        // 🔔 NOTIFICATION
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+        }
+
+        // 🔄 SWITCH VIEW
+        function switchView(view) {
+            currentView = view;
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === view);
+            });
+            
+            document.getElementById('dw01View').classList.toggle('hidden', view !== 'dw01');
+            document.getElementById('shippingView').classList.toggle('hidden', view !== 'shipping');
+            
+            updateStats();
+        }
+
+        // 🔄 REFRESH DATA
+        async function refreshDashboard() {
+            try {
+                dw01Data = await getDW01Data();
+                shippingData = await getShippingData();
+                
+                renderDW01Table();
+                renderShippingTable();
+                updateStats();
+                
+                console.log('✅ Data loaded:', dw01Data.length, 'DW01 +', shippingData.length, 'Shipping');
+            } catch (error) {
+                console.error('❌ Error:', error);
+                showNotification('❌ Erreur de chargement');
+            }
+        }
+
+        // 📊 EXPORT EXCEL
+        function exportToExcel() {
+            const data = currentView === 'dw01' ? dw01Data : shippingData;
+            
+            if (data.length === 0) {
+                showNotification('⚠️ Aucune donnée à exporter');
+                return;
+            }
+
+            const excelData = [];
+            
+            if (currentView === 'dw01') {
+                excelData.push(['ItemCode', 'UDC', 'Status', 'WhsCode', 'Quantity', 'Boxes', 'UDC Boxes', 'Close Date']);
+                data.forEach(item => {
+                    excelData.push([
+                        item.itemCode,
+                        item.udc,
+                        item.status,
+                        item.whsCode,
+                        item.quantity,
+                        item.boxes,
+                        item.boxUdcs.join(', '),
+                        item.closeDate
+                    ]);
+                });
+            } else {
+                excelData.push(['ItemCode', 'UDC', 'Status', 'Quantity', 'Boxes', 'UDC Boxes', 'Date']);
+                data.forEach(item => {
+                    excelData.push([
+                        item.itemCode,
+                        item.udc,
+                        item.status,
+                        item.quantity,
+                        item.boxes,
+                        item.boxUdcs.join(', '),
+                        item.date
+                    ]);
+                });
+            }
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(excelData);
+            
+            ws['!cols'] = Array(excelData[0].length).fill({ wch: 15 });
+            ws['!cols'][6] = { wch: 40 };
+            
+            XLSX.utils.book_append_sheet(wb, ws, currentView === 'dw01' ? 'DW01' : 'Shipping');
+            
+            const now = new Date();
+            const filename = `${currentView.toUpperCase()}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}.xlsx`;
+            
+            XLSX.writeFile(wb, filename);
+            showNotification(`✅ Excel exporté: ${data.length} lignes`);
+        }
+
+        // 🎛️ EVENT LISTENERS
+        document.getElementById('refreshBtn').onclick = refreshDashboard;
+        document.getElementById('excelBtn').onclick = exportToExcel;
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.onclick = () => switchView(btn.dataset.view);
+        });
+
+        // 🚀 START
+        window.onload = () => {
+            refreshDashboard();
+            refreshInterval = setInterval(refreshDashboard, 30000);
+        };
+
+        window.onbeforeunload = () => {
+            if (refreshInterval) clearInterval(refreshInterval);
+        };
+    </script>
+</body>
+</html>
